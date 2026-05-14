@@ -114,7 +114,6 @@ ggplotly(p3)
 
 # ── PLOT 4: Acousticness Density (geom_density + facet_wrap) ─
 # Q4: How does popularity differ between organic and electronic tracks?
-
 p4 <- data %>%
   filter(!is.na(akustik_grup), akustik_grup != "Orta") %>%
   mutate(acoustic_group = if_else(akustik_grup == "Organik", "Organic", "Electronic")) %>%
@@ -123,25 +122,50 @@ p4 <- data %>%
   scale_fill_manual(values = c("Organic" = "#8B6914", "Electronic" = "#1565C0")) +
   scale_color_manual(values = c("Organic" = "#8B6914", "Electronic" = "#1565C0")) +
   labs(
-    title = "Popularity Distribution of Organic and Electronic Tracks",
+    title = "Popularity Distribution",
     subtitle = "Acousticness > 0.7 = Organic  |  < 0.3 = Electronic",
-    x = "Popularity",
-    y = "Density",
-    fill  = "Group",
-    color = "Group",
-    caption = "Source: Spotify Tracks Dataset"
+    x = "Popularity", y = "Density",
+    fill = "Group", color = "Group"
   ) +
   theme_minimal(base_size = 13) +
-  theme(
-    plot.title = element_text(face = "bold", hjust = 0.5),
-    plot.subtitle = element_text(hjust = 0.5),
-    legend.position = c(0.88, 0.5)
-  )
+  theme(plot.title = element_text(face = "bold", hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5))
+p4b <- data %>%
+  filter(!is.na(akustik_grup), akustik_grup != "Orta") %>%
+  mutate(acoustic_group = if_else(akustik_grup == "Organik", "Organic", "Electronic")) %>%
+  group_by(track_genre, acoustic_group) %>%
+  summarise(avg_popularity = mean(popularity), .groups = "drop") %>%
+  group_by(track_genre) %>%
+  filter(n() == 2) %>%
+  ungroup() %>%
+  group_by(track_genre) %>%
+  mutate(total_avg = mean(avg_popularity)) %>%
+  ungroup() %>%
+  slice_max(total_avg, n = 30) %>%   # en popüler 15 tür (her türden 2 satır var)
+  ggplot(aes(x = reorder(track_genre, avg_popularity),
+             y = avg_popularity,
+             fill = acoustic_group)) +
+  geom_col(position = "dodge", alpha = 0.9, width = 0.7) +
+  scale_fill_manual(values = c("Organic" = "#8B6914", "Electronic" = "#1565C0")) +
+  coord_flip() +
+  labs(
+    title = "Avg Popularity by Genre",
+    subtitle = "Organic vs Electronic per genre",
+    x = "Genre", y = "Average Popularity",
+    fill = "Group"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5, color = "gray50"))
 
-p4
-ggplotly(p4)
-
-
+subplot(
+  ggplotly(p4) %>% layout(showlegend = TRUE),
+  ggplotly(p4b) %>% layout(showlegend = FALSE),  # legend sadece solda
+  nrows = 1,
+  shareY = FALSE,
+  titleX = TRUE,
+  titleY = TRUE
+)
 # ── PLOT 5: Duration vs Tempo (geom_point + facet_wrap) ─────
 # Q5: Do tracks cluster around a specific duration and tempo range?
 
